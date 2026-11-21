@@ -43,10 +43,21 @@ Project-side additions on top of the plain recompilation:
   declared in [`patches.toml`](patches.toml) and implemented in
   [`src/game_hooks.cpp`](src/game_hooks.cpp), toggled live by their cvars;
   the MSAA fix is a data patch in [`src/game_patches.cpp`](src/game_patches.cpp).
-- **Graphics backends** - D3D12 and Vulkan, plus an experimental D3D11
-  backend on Windows (`graphics_backend = "d3d11"`). Image quality options
-  (resolution scale, FSR/CAS/NIS, SMAA, ...) are described in
-  [`settings/faq.md`](settings/faq.md).
+- **Renderers** - two GPU plugins ship side by side (`GPU_PLUGINS xenos native`):
+  the SDK's native Vulkan renderer `rexgpu-native` (`gpu_plugin = "native"`,
+  the shipped default; `native_resolution_scale` allows fractional scales such
+  as 1.5 or 2.25) and the Xenos emulation `rexgpu-xenos`
+  (`gpu_plugin = "xenos"`) on D3D12, Vulkan or the experimental D3D11 on
+  Windows (`graphics_backend = "d3d11"`). Image quality options
+  (resolution scale, FSR/CAS/NIS, SMAA, ...) and the `native_*` settings are
+  described in [`settings/faq.md`](settings/faq.md).
+- **Launcher** ([`launcher/launcher.toml`](launcher/launcher.toml)) - the SDK's
+  title launcher, built as `armyoftworecomp_launcher(.exe)` next to the game:
+  pick the main settings, press Play. It edits `settings/hardware.toml` /
+  `mapping.toml` in place and adds an Army of Two page (FPS unlock, black
+  shading fix, 16x AF, mouse look, players, language, GPU wait) in its own
+  theme (Oswald font, [`launcher/fonts/`](launcher/fonts/README.md)). Format:
+  `thirdparty/rexglue-sdk/docs/launcher.md`.
 - **Language selection** ([`src/language_hook.cpp`](src/language_hook.cpp)) -
   set `user_language` in [`settings/hardware.toml`](settings/hardware.toml)
   (`1` English, `2` Japanese, `3` German, `4` French, `5` Spanish,
@@ -133,12 +144,21 @@ automatically as a build step (`armyoftworecomp_codegen` CMake target)
 whenever `armyoftworecomp_manifest.toml` or an included `.toml`
 changes. It can also be built on its own:
 `cmake --build --preset win-amd64-release --target armyoftworecomp_codegen`.
+The manifest keeps guest GPRs in host locals (`non_volatile_gpr_as_local`,
+`non_argument_gpr_as_local`; see the SDK's `docs/codegen-registers.md`).
+
+Building the game also builds the launcher (`armyoftworecomp_launcher`) and
+stages `launcher/` next to it. Optional SDK cache variables for the generated
+code: `REXGLUE_RECOMP_ISA` (`fma` / `x86-64-v3`, the exe then checks the CPU
+at start) and `REXGLUE_RECOMP_PGO` (`generate` or a `.profdata` file, clang
+only) - see the SDK's `docs/codegen-performance.md`.
 
 ## Run
 
 ```powershell
 cd out\build\win-amd64-release
-.\armyoftworecomp.exe
+.\armyoftworecomp_launcher.exe   # settings + Play
+.\armyoftworecomp.exe            # or the game directly
 ```
 
 ```bash
@@ -154,7 +174,7 @@ cd out/build/mac-amd64-release
 Both `--game_data_root` and `--gpu_plugin` are optional: `OnConfigurePaths()`
 in [`src/armyoftworecomp_app.h`](src/armyoftworecomp_app.h)
 defaults `game_data_root` to `<repo_root>/assets` when it isn't set via
-flag/env var, and `gpu_plugin = "xenos"` already lives in
+flag/env var, and `gpu_plugin = "native"` already lives in
 [`settings/hardware.toml`](settings/hardware.toml).
 
 Useful extra flags/env vars while developing:
@@ -162,8 +182,8 @@ Useful extra flags/env vars while developing:
 | Flag / env var | Effect |
 |---|---|
 | `--game_data_root <path>` | Overrides the default `<repo_root>/assets` game-files location. |
-| `--gpu_plugin xenos` | Overrides `settings/hardware.toml`'s `gpu_plugin`. Only needed if you want a different plugin than the file specifies. |
-| `--graphics_backend d3d11\|d3d12\|vulkan\|any` | Forces the graphics API `rexgpu-xenos` uses (cvar, default `"any"`, which picks D3D12 first on Windows). `d3d11` is experimental, Windows only. See [`settings/README.md`](settings/README.md) and [`settings/faq.md`](settings/faq.md). |
+| `--gpu_plugin native\|xenos` | Overrides `settings/hardware.toml`'s `gpu_plugin` (`native` shipped). `xenos` falls back to the GPU emulation. |
+| `--graphics_backend d3d11\|d3d12\|vulkan\|any` | Forces the graphics API `rexgpu-xenos` uses (cvar, shipped `"vulkan"`; `"any"` picks D3D12 first on Windows). `d3d11` is experimental, Windows only. `rexgpu-native` always draws with Vulkan and ignores other values. See [`settings/README.md`](settings/README.md) and [`settings/faq.md`](settings/faq.md). |
 | `--ao2_fps_unlock=true` | Ported xenia-canary `game-patches` "Unlock FPS" patch for Army of Two retail (mid-asm hooks, [`patches.toml`](patches.toml)). Enabled by default in [`settings/hardware.toml`](settings/hardware.toml). See [`settings/README.md`](settings/README.md). |
 | `--ao2_fps_unlock_mode=0\|1\|2` | Frame-rate target when `ao2_fps_unlock` is on: `0`=unlimited, `1`=60 FPS, `2`=30 FPS. Default `1`. |
 | `--ao2_disable_msaa=true` | Ported xenia-canary `game-patches` "Black Shading Fix" (disables MSAA). Enabled by default in [`settings/hardware.toml`](settings/hardware.toml). |
@@ -190,11 +210,9 @@ submodule is bumped):
 
 | Page | SDK source |
 |---|---|
-| [`settings/faq.md`](settings/faq.md) - graphics options, backends, accuracy and debug settings | `docs/graphics-options.md` |
+| [`settings/faq.md`](settings/faq.md) - graphics options, backends, native renderer, accuracy and debug settings | `docs/graphics-options.md` |
 | [`settings/split-screen.md`](settings/split-screen.md) - local players and device assignment | `docs/split-screen.md` |
 | [`settings/texture-replacement.md`](settings/texture-replacement.md) - HD texture packs | `docs/texture-replacement.md` |
-| [`settings/gpu-traces.md`](settings/gpu-traces.md) - recording and replaying GPU frame traces | `docs/gpu-traces.md` |
-
 > This is an unofficial, non-commercial fan project. It is not affiliated
 > with, endorsed, sponsored or approved by Electronic Arts Inc., EA Montreal
 > or Microsoft Corporation. *Army of Two* is a trademark of Electronic Arts

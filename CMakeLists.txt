@@ -50,7 +50,9 @@ else()
     add_executable(armyoftworecomp ${ARMYOFTWORECOMP_SOURCES})
 endif()
 
-rexglue_setup_target(armyoftworecomp GPU_PLUGINS xenos)
+rexglue_setup_target(armyoftworecomp GPU_PLUGINS xenos native)
+
+rexglue_add_launcher(armyoftworecomp ICON_RC src/armyoftworecomp.rc)
 
 # SDL looks for this file (name set by settings/mapping.toml's
 # hid_mappings_file) next to the exe at startup to fill in gamepads it

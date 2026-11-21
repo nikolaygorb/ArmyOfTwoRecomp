@@ -9,12 +9,10 @@ database, this README and reference pages copied from the SDK.
 | [`hardware.toml`](hardware.toml) | Renderer/backend, window, vsync, resolution, debug output, gameplay patches, language, split-screen |
 | [`mapping.toml`](mapping.toml) | Input backend selection (gamepad/keyboard+mouse), mouse look, keybinds |
 | [`gamecontrollerdb.txt`](gamecontrollerdb.txt) | SDL gamepad mappings for controllers it doesn't already recognize - not hand-authored, see below |
-| [`faq.md`](faq.md) | Every graphics option (upscaling, sharpening, backends incl. D3D11, accuracy, debugging) - copy of the SDK's `docs/graphics-options.md` |
+| [`faq.md`](faq.md) | Every graphics option (upscaling, sharpening, backends incl. D3D11, native renderer `native_*`, accuracy, debugging) - copy of the SDK's `docs/graphics-options.md` |
 | [`split-screen.md`](split-screen.md) | Local players and device assignment - copy of the SDK's `docs/split-screen.md` |
 | [`texture-replacement.md`](texture-replacement.md) | HD texture packs - copy of the SDK's `docs/texture-replacement.md` |
-| [`gpu-traces.md`](gpu-traces.md) | GPU frame traces - copy of the SDK's `docs/gpu-traces.md` |
-
-The four `.md` pages are verbatim SDK docs; re-copy them from
+The three `.md` pages are verbatim SDK docs; re-copy them from
 `thirdparty/rexglue-sdk/docs/` whenever the submodule is bumped.
 
 Split in two on purpose: rendering/perf tweaks and input tweaks are separate
@@ -80,6 +78,15 @@ overlay. If you experiment there, expect `git diff` to show more than the
 hand-picked keys below - `git checkout -- settings/hardware.toml` reverts it
 to the committed defaults.
 
+## The launcher edits these files too
+
+`armyoftworecomp_launcher` (see root [README](../README.md#run)) writes the
+rows it shows into `hardware.toml` / `mapping.toml` in place: only the changed
+lines differ, comments and order stay. Its rows (the SDK's common ones plus
+this title's `ao2_*`, `max_local_users`, `user_language`) are declared in
+[`../launcher/launcher.toml`](../launcher/launcher.toml); its "Reset all
+settings" puts back the `default` given there, not the committed file.
+
 ## Caveat: engine hotkeys aren't in `mapping.toml`
 
 `mapping.toml` only covers static-flag input cvars (table below). The
@@ -120,10 +127,11 @@ documented in [`faq.md`](faq.md).
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
-| `gpu_plugin` | string | `"xenos"` | GPU emulation plugin to load. Set here rather than on the command line now - see root [README](../README.md#run). A `--gpu_plugin` flag would still override this file if you ever needed a different plugin. |
-| `graphics_backend` | string | `"any"` | Graphics API backend: `"any"` (D3D12 first on Windows), `"d3d12"`, `"vulkan"`, or `"d3d11"` (experimental, Windows only - see [`faq.md`](faq.md#direct3d-11-experimental)). Project-defined cvar (not from the SDK), wired up in `OnPreSetup()` in [`src/armyoftworecomp_app.h`](../src/armyoftworecomp_app.h) - it loads the plugin itself with the requested backend before the SDK's own auto-load (which only ever requests `"any"`) runs. Falls back to automatic selection with a warning if the requested backend isn't compiled into `rexgpu-xenos`. |
+| `gpu_plugin` | string | `"native"` | GPU plugin to load: `"native"` (SDK's native Vulkan renderer `rexgpu-native`) or `"xenos"` (GPU emulation `rexgpu-xenos`); both are built and staged (`GPU_PLUGINS xenos native` in [`CMakeLists.txt`](../CMakeLists.txt)). Set here rather than on the command line - see root [README](../README.md#run). A `--gpu_plugin` flag still overrides this file. |
+| `graphics_backend` | string | `"vulkan"` | Graphics API backend for `xenos`: `"any"` (D3D12 first on Windows), `"d3d12"`, `"vulkan"`, or `"d3d11"` (experimental, Windows only - see [`faq.md`](faq.md#direct3d-11-experimental)); `native` always uses Vulkan and logs a warning for other values. Project-defined cvar (not from the SDK), wired up in `OnPreSetup()` in [`src/armyoftworecomp_app.h`](../src/armyoftworecomp_app.h) - it loads the plugin itself with the requested backend before the SDK's own auto-load (which only ever requests `"any"`) runs. Falls back to automatic selection with a warning if the requested backend isn't compiled into `rexgpu-xenos`. |
 | `vsync` | bool | `true` | Vertical sync. |
-| `resolution_scale` | int | `2` | Internal render-target supersampling, independent of window/guest resolution. |
+| `resolution_scale` | int | `2` | Internal render-target supersampling, independent of window/guest resolution. The native renderer reads it at start only. |
+| `native_resolution_scale` | float | commented out (`0` = `resolution_scale`) | Native renderer only: fractional scale, 1-4 in steps of 0.25 (e.g. `2.25`). See [`faq.md`](faq.md). |
 | `async_shader_compilation` | bool | `true` | Compile shaders on a background thread instead of blocking the render thread - reduces hitches when new shaders are first seen. |
 | `native_2x_msaa` | bool | `false` | Native 2x MSAA on the emulated render targets. |
 | `anisotropic_override` | int | `5` | Forces anisotropic texture filtering to this level (e.g. `16`); `0` leaves the game's own setting alone. |
@@ -132,7 +140,8 @@ documented in [`faq.md`](faq.md).
 | `monitor` | int | `0` | Host monitor index for fullscreen. |
 | `resolution` | string | `"1920x1080"` | Guest ("TV") video mode reported to the game - affects the game's own UI scale/aspect logic, separate from the host window size above. |
 | `present_letterbox` | bool | `true` | Letterbox instead of stretch when window and guest aspect ratios differ. |
-| `d3d12_debug` | bool | `false` | D3D12 debug layer. Leave off - noticeably slower. |
+| `d3d12_debug` | bool | `false` | D3D12 debug layer. Leave off - noticeably slower. || `unregistered_function_log` | string | `"unregistered_functions.txt"` | SDK runtime cvar: before the fatal "unregistered function" error, appends the guest address as a ready `0x... = {}` line for `[functions]` in [`default_functions.toml`](../default_functions.toml). |
+| `frame_stats_interval` | int | commented out (`0`) | Logs frame times and per-frame renderer statistics every N seconds; uncomment (`5`) to compare `native` against `xenos`. See [`faq.md`](faq.md#debugging). |
 | `ao2_fps_unlock` / `ao2_fps_unlock_mode` | bool / int | `true` / `1` | Ported "Unlock FPS" patch (mid-asm hooks, see [`patches.toml`](../patches.toml)); mode `0`=unlimited, `1`=60, `2`=30. Game speed is tied to FPS above ~90. |
 | `ao2_disable_msaa` | bool | `true` | Ported "Black Shading Fix". |
 | `ao2_anisotropic_16x` | bool | `false` | Ported "16x Anisotropic Filtering" (mid-asm hook, see [`patches.toml`](../patches.toml)). |

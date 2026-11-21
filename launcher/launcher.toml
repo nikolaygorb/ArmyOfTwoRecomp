@@ -1,0 +1,172 @@
+# Army of Two: the launcher's page for this title (format: thirdparty/rexglue-sdk/docs/launcher.md).
+# The common rows (display, renderer, upscaling, controls, language, log) come from the SDK's
+# launcher/common.toml; rows here with the same key replace them.
+
+[game]
+name = "Army of Two"
+required_files = ["assets/default.xex"]
+
+[theme]
+bg = "#13160F"
+bg2 = "#0B0C09"
+side = "#0F110C"
+panel = "#20251A"
+panel_hot = "#2A3022"
+border = "#323A27"
+text = "#ECE8DC"
+dim = "#A3A693"
+accent = "#D9822B"
+accent_hi = "#E89A4A"
+accent_text = "#1A1208"
+accent2 = "#A9B87A"
+warn = "#E9A35A"
+ok = "#8FBF5A"
+display_font = "fonts/Oswald-SemiBold.ttf"
+tagline = "Recompiled"
+
+[[theme.wordmark]]
+text = "ARMY OF"
+size = 14
+tracking = 0.42
+indent = 3
+color = "#DCDDD8"
+shadow = { color = "#000000", x = 0, y = 1 }
+
+[[theme.wordmark]]
+text = "TWO"
+size = 66
+tracking = 0.03
+gradient = ["#F4F4F0", "#C3C4BD"]
+outline = { color = "#23251F", width = 1 }
+shadow = { color = "#090A07", x = 2, y = 3 }
+texture = { kind = "concrete", color = "#55574F", amount = 0.85, scale = 10 }
+
+#------------------------------------------------------------------------------
+# Game
+#------------------------------------------------------------------------------
+
+[[row]]
+page = "Game"
+key = "ao2_fps_unlock"
+kind = "toggle"
+label = "Unlock frame rate"
+default = true
+restart = true
+help = "Port of the xenia-canary patch. The game's speed follows the frame rate and drifts above about 90 fps, so keep a cap."
+
+[[row]]
+page = "Game"
+key = "ao2_fps_unlock_mode"
+kind = "choice"
+label = "Frame rate cap"
+choices = [[1, "60"], [2, "30"], [0, "Unlimited"]]
+default = 1
+enable_if = { key = "ao2_fps_unlock", value = true }
+help = "The frame rate the unlocked game aims for. Unlimited can make the game run too fast."
+
+[[row]]
+page = "Game"
+key = "ao2_disable_msaa"
+kind = "toggle"
+label = "Black shading fix"
+default = true
+restart = true
+help = "Turns off the game's MSAA, which draws black shading on some surfaces."
+
+[[row]]
+page = "Game"
+key = "ao2_anisotropic_16x"
+kind = "toggle"
+label = "Game's 16× filtering"
+default = false
+help = "Sets 16× anisotropic filtering in the game's own texture setup (on top of Graphics > Texture filtering)."
+
+#------------------------------------------------------------------------------
+# Controls
+#------------------------------------------------------------------------------
+
+[[row]]
+page = "Controls"
+key = "ao2_mouse_look"
+file = "mapping"
+kind = "toggle"
+label = "Mouse look"
+default = true
+help = "Raw mouse movement turns the camera on foot and on turrets, 1:1, without stick dead zones or acceleration."
+
+[[row]]
+page = "Controls"
+key = "ao2_mouse_sensitivity"
+file = "mapping"
+kind = "slider"
+label = "Mouse sensitivity"
+min = 0.2
+max = 6.0
+step = 0.1
+decimals = 1
+default = 2.0
+enable_if = { key = "ao2_mouse_look", value = true }
+help = "Camera turn per mouse count: 0.022° × this value, as in Source games."
+
+[[row]]
+page = "Controls"
+key = "ao2_mouse_zoom_scaling"
+file = "mapping"
+kind = "toggle"
+label = "Slower when aiming"
+default = true
+enable_if = { key = "ao2_mouse_look", value = true }
+help = "Scales the mouse down with the zoom while aiming, so a scope doesn't feel twitchy."
+
+[[row]]
+page = "Controls"
+key = "ao2_mouse_invert_y"
+file = "mapping"
+kind = "toggle"
+label = "Invert mouse Y"
+default = false
+enable_if = { key = "ao2_mouse_look", value = true }
+help = "Moving the mouse up looks down."
+
+[[row]]
+page = "Controls"
+key = "ao2_mouse_invert_x"
+file = "mapping"
+kind = "toggle"
+label = "Invert mouse X"
+default = false
+enable_if = { key = "ao2_mouse_look", value = true }
+help = "Moving the mouse right looks left."
+
+[[row]]
+page = "Controls"
+key = "max_local_users"
+kind = "choice"
+label = "Players"
+choices = [[1, "1"], [2, "2"]]
+default = 2
+restart = true
+help = "Local split-screen players. The second player signs in when their gamepad is assigned."
+
+#------------------------------------------------------------------------------
+# Advanced
+#------------------------------------------------------------------------------
+
+[[row]]
+page = "Advanced"
+key = "user_language"
+kind = "select"
+label = "Language"
+choices = [[1, "English"], [3, "German"], [4, "French"], [5, "Spanish"], [6, "Italian"], [2, "Japanese"]]
+default = 1
+restart = true
+help = "Only these six are on the disc; anything else falls back to English."
+
+[[row]]
+page = "Advanced"
+key = "ao2_gpu_wait_mode"
+kind = "choice"
+label = "GPU wait"
+choices = [[0, "Spin"], [1, "Yield"], [2, "Sleep"]]
+default = 1
+help = "How the game thread waits for the GPU. Spin is the original (a full CPU core), Yield gives the core away, Sleep naps 200 µs."
