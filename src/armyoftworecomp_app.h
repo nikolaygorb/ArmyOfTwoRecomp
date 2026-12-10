@@ -17,6 +17,8 @@
 #include "game_cvars.h"
 #include "game_patches.h"
 #include "mouse/mouse_look.h"
+#include "render/fov.h"
+#include "ui/cutscene_skip.h"
 #include "utils.h"
 
 #ifdef REXGLUE_ENABLE_PERF_COUNTERS
@@ -76,6 +78,7 @@ public:
 
   void OnShutdown() override
   {
+    ao2::render::fov::Shutdown();
 #ifdef REXGLUE_ENABLE_PERF_COUNTERS
     rex::perf::FlushCsv();
 #endif
@@ -101,10 +104,17 @@ public:
 
   void OnCreateDialogs(rex::ui::ImGuiDrawer *drawer) override
   {
-    // Window exists from this point on. Native mouse look (ao2_mouse_look)
-    // only takes the mouse over while the look hooks in
-    // src/mouse/mouse_look_hook.cpp are running; see src/mouse/mouse_look.h.
-    ao2::mouse::MouseLook::Get().Attach(window(), drawer);
+    ao2::render::fov::Init(drawer);
+    // A locked pointer never reaches an overlay: the mouse is handed back while
+    // one is open (F4, the console, F6), not only when ImGui asks for it.
+    ao2::mouse::MouseLook::Get().Attach(window(), drawer,
+                                        [this] { return HasInteractiveOverlay(); });
+    ao2::ui::skip::Attach(window());
+  }
+
+  bool HasAppOverlay() const override
+  {
+    return ao2::render::fov::IsOpen();
   }
 
   // Override virtual hooks for customization:

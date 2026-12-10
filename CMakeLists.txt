@@ -30,12 +30,35 @@ set(ARMYOFTWORECOMP_SOURCES
     src/main.cpp
     src/game_patches.cpp
     src/game_cvars.cpp
-    src/game_hooks.cpp
     src/language_hook.cpp
+    # Shared: game memory, guest calls, UE3 objects, the pad poll's ticks.
+    src/common/guest_call.cpp
+    src/common/pad_poll.cpp
+    src/common/ue3/engine.cpp
+    src/common/ue3/reflect.cpp
+    # Game speed and the frame limiter.
+    src/timing/fps_limiter.cpp
+    src/timing/frame_time.cpp
+    src/timing/limiter_sleep.cpp
+    # Hangs and crashes.
+    src/stability/audio_listener_guard.cpp
+    src/stability/control_movie.cpp
+    src/stability/pad_poll_guard.cpp
+    src/stability/physx_worker.cpp
+    src/stability/render_fence.cpp
+    src/stability/render_idle.cpp
+    # Menus and cutscenes.
+    src/ui/cutscene_skip.cpp
+    src/ui/menu_state.cpp
+    src/ui/ui_blur.cpp
     src/mouse/mouse_look.cpp
     src/mouse/mouse_look_hook.cpp
+    src/render/anisotropic_hook.cpp
+    src/render/fov_dialog.cpp
+    src/render/fov_hook.cpp
     src/render/gpu_wait_hook.cpp
     src/render/native_memory_hook.cpp
+    src/render/occlusion_wait.cpp
 )
 
 if(WIN32)

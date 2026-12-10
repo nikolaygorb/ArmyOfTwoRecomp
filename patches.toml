@@ -4,8 +4,8 @@
 [[midasm_hook]]
 address = 0x8247D550
 name = "Ao2FpsUnlockLimiterHook"
-registers = ["fpscr"]
-jump_address_on_true = 0x8247D554
+registers = ["f0", "f1"]
+after_instruction = true
 
 [[midasm_hook]]
 address = 0x82A56444

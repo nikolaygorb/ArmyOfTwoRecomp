@@ -24,52 +24,42 @@ Everything works smoothly - codegen runs clean, the build compiles, and the
 executable boots to real GPU rendering.
 
 > Modern TU-version with multiplayer and GPU-native render for Windows is [ArmyOfTwoRecompilation](https://github.com/OpenPortroid/ArmyOfTwoRecompilation). 
-> My project won't be able to keep up with the development of the fork. If you need multiplayer, you're better off using [ArmyOfTwoRecompilation](https://github.com/OpenPortroid/ArmyOfTwoRecompilation) project instead.
+> My project keep cross-OS native GPU renderer and won't be able to keep up with the development of the fork. If you need multiplayer, you're better off using [ArmyOfTwoRecompilation](https://github.com/OpenPortroid/ArmyOfTwoRecompilation) project instead.
 
 Project-side additions on top of the plain recompilation:
 
-- **Native mouse look** ([`src/mouse/`](src/mouse/)) - raw 1:1 mouse input
-  fed straight into the game camera on foot (sensitivity on the Source-games
-  scale), with FOV-aware zoom scaling; LMB fires and RMB aims. Stick emulation
-  stays in charge elsewhere. See `ao2_mouse_*` in
-  [`settings/README.md`](settings/README.md#mappingtoml-reference).
-- **GPU wait hook** ([`src/render/gpu_wait_hook.cpp`](src/render/gpu_wait_hook.cpp)) -
-  the render thread yields instead of busy-spinning while it waits for
-  command-buffer space (`ao2_gpu_wait_mode`).
-- **Native memory hooks** ([`src/render/native_memory_hook.cpp`](src/render/native_memory_hook.cpp)) -
-  the title's XDK `memcpy` / `memset` / `memmove` are replaced with native
-  host implementations (`REX_NATIVE_MEMORY_HOOKS`).
-- Ported xenia-canary game patches: FPS unlock and 16x AF are mid-asm hooks
-  declared in [`patches.toml`](patches.toml) and implemented in
-  [`src/game_hooks.cpp`](src/game_hooks.cpp), toggled live by their cvars;
-  the MSAA fix is a data patch in [`src/game_patches.cpp`](src/game_patches.cpp).
-- **Renderers** - two GPU plugins ship side by side (`GPU_PLUGINS xenos native`):
-  the SDK's native Vulkan renderer `rexgpu-native` (`gpu_plugin = "native"`,
-  the shipped default; `native_resolution_scale` allows fractional scales such
-  as 1.5 or 2.25) and the Xenos emulation `rexgpu-xenos`
-  (`gpu_plugin = "xenos"`) on D3D12, Vulkan or the experimental D3D11 on
-  Windows (`graphics_backend = "d3d11"`). Image quality options
-  (resolution scale, FSR/CAS/NIS, SMAA, ...) and the `native_*` settings are
-  described in [`settings/faq.md`](settings/faq.md).
-- **Launcher** ([`launcher/launcher.toml`](launcher/launcher.toml)) - the SDK's
-  title launcher, built as `armyoftworecomp_launcher(.exe)` next to the game:
-  pick the main settings, press Play. It edits `settings/hardware.toml` /
-  `mapping.toml` in place and adds an Army of Two page (FPS unlock, black
-  shading fix, 16x AF, mouse look, players, language, GPU wait) in its own
-  theme (Oswald font, [`launcher/fonts/`](launcher/fonts/README.md)). Format:
-  `thirdparty/rexglue-sdk/docs/launcher.md`.
-- **Language selection** ([`src/language_hook.cpp`](src/language_hook.cpp)) -
-  set `user_language` in [`settings/hardware.toml`](settings/hardware.toml)
-  (`1` English, `2` Japanese, `3` German, `4` French, `5` Spanish,
-  `6` Italian) and restart. Anything else falls back to English.
-- **Split-screen / local co-op** - `max_local_users = 2` in
-  [`settings/hardware.toml`](settings/hardware.toml) lets a second local
-  player sign in. By default gamepad 1 (together with keyboard + mouse) is
-  player 1 and gamepad 2 is player 2; uncomment `keyboard_own_player = true`
-  to play with one gamepad (keyboard + mouse is player 1, the first gamepad is
-  player 2). Up to 4 players in automatic mode. Each player keeps their own profile settings; saves are shared. See
-  [`settings/split-screen.md`](settings/split-screen.md) for device
-  assignment (`input_player1/2`) and troubleshooting.
+- **Launcher** - `armyoftworecomp_launcher(.exe)` next to the game: pick the
+  main settings and press Play.
+- **Frame rate unlock** - 30 (console), 60, 120, 144 or 240 FPS
+  (`ao2_fps_unlock`); the game speed stays the same at any of them.
+- **Mouse look** - raw 1:1 mouse aiming on foot, with zoom-aware sensitivity;
+  LMB fires, RMB aims (`ao2_mouse_*`).
+- **Field of view** - F6 opens a slider (`ao2_fov`); the hip-fire crosshair
+  stays over the shots.
+- **Cutscene and movie skip** - Enter, Space or Start (not in online games).
+- **Split-screen / local co-op** - `max_local_users = 2` lets a second local
+  player sign in, up to 4 players; see
+  [`settings/split-screen.md`](settings/split-screen.md).
+- **Language** - `user_language`: `1` English, `2` Japanese, `3` German,
+  `4` French, `5` Spanish, `6` Italian.
+- **Two renderers** - the native Vulkan renderer (default) or the Xenos GPU
+  emulation (`gpu_plugin = "xenos"`) on D3D12, Vulkan or experimental D3D11;
+  image quality options are in [`settings/faq.md`](settings/faq.md).
+- **Game patches** - black shading fix (`ao2_disable_msaa`) and 16x
+  anisotropic filtering (`ao2_anisotropic_16x`).
+- **Fixes** - hangs and crashes, the
+  weapon shop showing its weapons, a menu blur that stayed on; CPU threads
+  sleep instead of spinning while they wait.
+
+Where the settings live: [Configuration](#configuration).
+
+## Project completion
+
+The project has reached its intended final state and is playable from start to finish.
+
+As a personal hobby project, it is maintained on a best-effort basis, with fixes and improvements made as time permits.
+
+Bug reports are welcome. Please follow the README instructions before reporting an issue and include relevant logs, reproduction steps, and system specifications. Individual technical support is not provided.
 
 ## Requirements
 
@@ -97,19 +87,10 @@ git submodule update --init --recursive
 
 The submodule is used as-is; no local patches are applied on top of it.
 
-## Getting the game data
+## Game data installation
 
-1. Dump the Xbox 360 disc with
-   [ABGX360](https://github.com/BakasuraRCE/abgx360) (verify against the
-   hashes below) or extract an existing ISO with
-   [extract-xiso](https://github.com/XboxDev/extract-xiso/releases), which
-   unpacks the disc's file tree.
-2. Copy the extracted contents directly into `assets/`, so `default.xex`
-   sits at `assets/default.xex` alongside the rest of the disc's files
-   (`AO2Game/`, `$SystemUpdate/`, ...).
-3. `assets/` is gitignored (`assets/*` in `.gitignore`, with a couple of
-   small tracked exceptions) - nothing from the disc is, or should be,
-   committed to this repo.
+1. Verify your own legal copy of game by [ABGX360](https://github.com/BakasuraRCE/abgx360) with provided hashes.
+2. Extract the Xbox 360 ISO with [extract-xiso](https://github.com/XboxDev/extract-xiso/releases) `-x disk.iso`, then copy the contents into `assets/` (gitignored), so `default.xex` sits at `assets/default.xex` alongside the rest of the disc's files.
 
 Target retail release (verify your dump matches):
 
@@ -144,14 +125,9 @@ automatically as a build step (`armyoftworecomp_codegen` CMake target)
 whenever `armyoftworecomp_manifest.toml` or an included `.toml`
 changes. It can also be built on its own:
 `cmake --build --preset win-amd64-release --target armyoftworecomp_codegen`.
-The manifest keeps guest GPRs in host locals (`non_volatile_gpr_as_local`,
-`non_argument_gpr_as_local`; see the SDK's `docs/codegen-registers.md`).
 
 Building the game also builds the launcher (`armyoftworecomp_launcher`) and
-stages `launcher/` next to it. Optional SDK cache variables for the generated
-code: `REXGLUE_RECOMP_ISA` (`fma` / `x86-64-v3`, the exe then checks the CPU
-at start) and `REXGLUE_RECOMP_PGO` (`generate` or a `.profdata` file, clang
-only) - see the SDK's `docs/codegen-performance.md`.
+stages `launcher/` next to it. 
 
 ## Run
 
@@ -184,8 +160,6 @@ Useful extra flags/env vars while developing:
 | `--game_data_root <path>` | Overrides the default `<repo_root>/assets` game-files location. |
 | `--gpu_plugin native\|xenos` | Overrides `settings/hardware.toml`'s `gpu_plugin` (`native` shipped). `xenos` falls back to the GPU emulation. |
 | `--graphics_backend d3d11\|d3d12\|vulkan\|any` | Forces the graphics API `rexgpu-xenos` uses (cvar, shipped `"vulkan"`; `"any"` picks D3D12 first on Windows). `d3d11` is experimental, Windows only. `rexgpu-native` always draws with Vulkan and ignores other values. See [`settings/README.md`](settings/README.md) and [`settings/faq.md`](settings/faq.md). |
-| `--ao2_fps_unlock=true` | Ported xenia-canary `game-patches` "Unlock FPS" patch for Army of Two retail (mid-asm hooks, [`patches.toml`](patches.toml)). Enabled by default in [`settings/hardware.toml`](settings/hardware.toml). See [`settings/README.md`](settings/README.md). |
-| `--ao2_fps_unlock_mode=0\|1\|2` | Frame-rate target when `ao2_fps_unlock` is on: `0`=unlimited, `1`=60 FPS, `2`=30 FPS. Default `1`. |
 | `--ao2_disable_msaa=true` | Ported xenia-canary `game-patches` "Black Shading Fix" (disables MSAA). Enabled by default in [`settings/hardware.toml`](settings/hardware.toml). |
 | `--ao2_anisotropic_16x=true` | Ported xenia-canary `game-patches` "16x Anisotropic Filtering". Off by default. |
 | `--ao2_gpu_wait_mode=0\|1\|2` | Render-thread wait for command-buffer space: `0`=busy spin (original), `1`=yield (default), `2`=sleep 200us. |
@@ -240,3 +214,5 @@ submodule is bumped):
   `ao2_anisotropic_16x` patches
 - [mdqinc/SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) -
   `settings/gamecontrollerdb.txt`
+- [OpenPortroid](https://github.com/OpenPortroid/ArmyOfTwoRecompilation) - patches and fixes for original game.
+

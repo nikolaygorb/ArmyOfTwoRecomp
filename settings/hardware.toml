@@ -27,18 +27,24 @@ present_fsr_quality_mode = "auto"
 present_fsr_max_upsampling_passes = 1
 present_cas_additional_sharpness = 0.2
 
-# native render option
-#native_resolution_scale = 2.25
+native_resolution_scale = 2
+native_defer_full_resolve_loads = true
+native_temporal_upscaler = "off"
+native_scene_upscale = false
+native_fsr_sharpness = 0.5
+native_frame_generation = "off"
 
 clear_memory_page_state = true
 readback_memexport = true
 readback_memexport_fast = true
 readback_resolve = "fast"
+occlusion_query = "async"
 host_present_from_non_ui_thread	= true
 gpu_allow_invalid_fetch_constants = true
 depth_bias_shader_offset = true
 shared_memory_skip_unchanged_uploads = true
 async_depth_only_pipelines = true
+shared_memory_hot_index_pages = true
 
 render_target_path_d3d12 = "rtv"
 render_target_path_vulkan = "fbo"
@@ -82,12 +88,17 @@ d3d11_debug = false
 headless = false
 
 # trace, debug, info, warn, error, critical
-log_level = "error"
+log_level = "info"
 
 # Perf CSV log path (per-frame metrics). Empty = disabled.
 # Only works when REXGLUE_ENABLE_PERF_COUNTERS is defined (non-Release).
 #perf_log_csv = "benchmark.csv"
-#frame_stats_interval = 5
+frame_stats_interval = 5
+#thread_sampler_delay = 30
+#native_gpu_time_by_pass = true
+#native_gpu_time_by_operation = true
+#gpu_debug_markers = true
+#native_log_transfer_use = true
 
 # Enable runtime debug tools (stub sweep, missing function scan).
 # Produces logs/missed_functions.txt and logs/stub_sweep.txt.
@@ -97,16 +108,31 @@ trace_gpu_prefix = "traces"
 
 # Ported from xenia-canary game-patches for Army of Two (4541084C)
 # https://github.com/xenia-canary/game-patches/blob/main/patches/4541084C%20-%20Army%20of%20Two%20(Europe).patch.toml
-# "Unlock FPS": game speed is tied to FPS, kicks in above ~90FPS.
-ao2_fps_unlock = true
-# 0=unlimited, 1=60FPS, 2=30FPS. Only applies when ao2_fps_unlock is true.
-ao2_fps_unlock_mode = 1
+# "Unlock FPS": the frame-rate cap (30-1000), 0 = the console's 30 FPS.
+ao2_fps_unlock = 60
+ao2_frame_time_fix = true
+ao2_limiter_sleep = true
+ao2_limiter_spin_us = 600
 # "Black Shading Fix": disables MSAA.
-ao2_disable_msaa = true
+ao2_disable_msaa = false
 ao2_anisotropic_16x = false
 
 # 0 = busy spin (original), 1 = yield the core, 2 = sleep 200us
 ao2_gpu_wait_mode = 1
+ao2_render_idle_sleep = true
+ao2_occlusion_no_wait = true
+
+ao2_fov = 70.0
+ao2_fov_aim = 1.0
+ao2_fov_scope = 25.0
+ao2_fov_crosshair_fix = true
+
+ao2_audio_listener_guard = true
+ao2_pad_poll_main_thread_only = true
+ao2_ui_blur_fix = true
+
+ao2_skip_cutscenes = true
+ao2_skip_unskippable = true
 
 # Xbox locale language:
 #  1 = English      2 = Japanese     3 = German      4 = French

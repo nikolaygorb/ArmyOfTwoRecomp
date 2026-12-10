@@ -4,14 +4,16 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <map>
 #include <optional>
 
+#include "common/memory.h"
+#include "common/ue3/engine.h"
 #include "mouse_look.h"
+#include "render/fov.h"
 
 REXCVAR_DEFINE_BOOL(ao2_mouse_zoom_scaling, true, "Mouse",
                     "Scale mouse look with the camera's field of view, so zoomed aiming turns "
@@ -27,8 +29,8 @@ REXCVAR_DEFINE_BOOL(ao2_mouse_look_log, false, "Mouse",
                     "info or lower")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
-extern "C" REX_FUNC(__imp__sub_8235F0A8);
-extern "C" REX_FUNC(__imp__sub_822F1FA8);
+REX_EXTERN(__imp__sub_8235F0A8);
+REX_EXTERN(__imp__sub_822F1FA8);
 
 namespace
 {
@@ -38,19 +40,19 @@ namespace
   // A larger pitch step per frame could wrap past +-180 deg and land on the wrong limit.
   constexpr float kMaxPitchStep = 8192.0f;
 
-  // Globals.
-  constexpr uint32_t kGEngine = 0x8311F58C;     // +772 GameViewportClient
-  constexpr uint32_t kGWorld = 0x83122588;      // +40 its package
-  constexpr uint32_t kGObjObjects = 0x8311471C; // TArray<UObject*>: data, count
-  constexpr uint32_t kFNameNames = 0x83101004;  // FName::Names data: entry +16 = chars
+  using ao2::mem::LoadF32;
+  using ao2::mem::LoadU32;
+  using ao2::mem::StoreF32;
+  using ao2::mem::StoreU32;
+  using ao2::ue3::ControllerOf;
+  using ao2::ue3::InShell;
+  using ao2::ue3::kObjClass;
+  using ao2::ue3::kObjOuter;
+  using ao2::ue3::kStructSuper;
+  using ao2::ue3::NameOf;
+
   // AAO2CameraActor::StaticClass(), cached by its IsA cast (sub_822FDA58).
   constexpr uint32_t kCameraActorClass = 0x830E1064;
-
-  // UObject / UStruct.
-  constexpr uint32_t kObjOuter = 40;
-  constexpr uint32_t kObjName = 44;
-  constexpr uint32_t kObjClass = 52;
-  constexpr uint32_t kStructSuper = 60;
 
   // AAO2PlayerControllerNative.
   constexpr uint32_t kCtrlPawn = 452;
@@ -62,80 +64,7 @@ namespace
   constexpr uint32_t kHolderRotation = 3616;
   constexpr uint32_t kCameraFov = 460;
 
-  // GameViewportClient vtable +268: (client, controller id) -> ULocalPlayer; +64 its actor.
-  constexpr uint32_t kVtLocalPlayerById = 268;
-  constexpr uint32_t kLocalPlayerActor = 64;
-
   uint32_t g_log_counter = 0;
-
-  uint32_t LoadU32(const uint8_t *base, uint32_t address)
-  {
-    uint32_t v;
-    std::memcpy(&v, base + address, 4);
-    return std::byteswap(v);
-  }
-
-  void StoreU32(uint8_t *base, uint32_t address, uint32_t value)
-  {
-    const uint32_t v = std::byteswap(value);
-    std::memcpy(base + address, &v, 4);
-  }
-
-  float LoadF32(const uint8_t *base, uint32_t address)
-  {
-    return std::bit_cast<float>(LoadU32(base, address));
-  }
-
-  void StoreF32(uint8_t *base, uint32_t address, float f)
-  {
-    StoreU32(base, address, std::bit_cast<uint32_t>(f));
-  }
-
-  const char *NameOf(const uint8_t *base, uint32_t object)
-  {
-    const uint32_t names = LoadU32(base, kFNameNames);
-    const uint32_t entry =
-        names && object ? LoadU32(base, names + LoadU32(base, object + kObjName) * 4) : 0;
-    return entry ? reinterpret_cast<const char *>(base + entry + 16) : "";
-  }
-
-  // Calls a guest function with (r3, r4) and returns r3; the context is
-  // restored afterwards.
-  uint32_t CallGuest(PPCContext &ctx, uint8_t *base, uint32_t function, uint32_t r3, uint32_t r4)
-  {
-    const PPCContext saved = ctx;
-    ctx.r3.u64 = r3;
-    ctx.r4.u64 = r4;
-    rex::runtime::ResolveIndirectFunction(function)(ctx, base);
-    const uint32_t result = ctx.r3.u32;
-    ctx = saved;
-    return result;
-  }
-
-  // The PlayerController of a controller id, as the engine routes input.
-  uint32_t ControllerOf(PPCContext &ctx, uint8_t *base, uint32_t controller_id)
-  {
-    const uint32_t engine = LoadU32(base, kGEngine);
-    const uint32_t client = engine ? LoadU32(base, engine + 772) : 0;
-    const uint32_t vtable = client ? LoadU32(base, client) : 0;
-    if (!vtable)
-    {
-      return 0;
-    }
-    const uint32_t player =
-        CallGuest(ctx, base, LoadU32(base, vtable + kVtLocalPlayerById), client, controller_id);
-    return player ? LoadU32(base, player + kLocalPlayerActor) : 0;
-  }
-
-  // The main menu and the lobby: the world of the package Shell. Their camera
-  // is a player controller's too and UpdateLookingAction turns it, but the
-  // mouse is not for it there.
-  bool InShell(const uint8_t *base)
-  {
-    const uint32_t world = LoadU32(base, kGWorld);
-    const uint32_t package = world ? LoadU32(base, world + kObjOuter) : 0;
-    return package && std::strcmp(NameOf(base, package), "Shell") == 0;
-  }
 
   // The keyboard and mouse belong to the first player (mnk feeds guest user 0).
   // Split-screen runs the hooks for every local player: only that one's takes
@@ -151,24 +80,14 @@ namespace
   float CameraFov(const uint8_t *base, uint32_t controller)
   {
     const uint32_t camera = LoadU32(base, controller + kCtrlCamera);
-    const uint32_t want = LoadU32(base, kCameraActorClass);
-    if (!camera || !want)
-    {
-      return 0.0f;
-    }
-    uint32_t cls = LoadU32(base, camera + kObjClass);
-    for (int depth = 0; cls && depth < 32; ++depth, cls = LoadU32(base, cls + kStructSuper))
-    {
-      if (cls == want)
-      {
-        return LoadF32(base, camera + kCameraFov);
-      }
-    }
-    return 0.0f;
+    return ao2::ue3::IsA(base, camera, LoadU32(base, kCameraActorClass))
+               ? LoadF32(base, camera + kCameraFov)
+               : 0.0f;
   }
 
   // Mouse look factor for the current zoom: the picture moves under the mouse
-  // at the same rate at the screen center whatever the zoom.
+  // at the same rate at the screen center whatever the zoom, and whatever
+  // field of view it is drawn with (render/fov.h).
   double ZoomScale(float fov)
   {
     if (!REXCVAR_GET(ao2_mouse_zoom_scaling) || !(fov > 1.0f && fov < 170.0f))
@@ -176,7 +95,8 @@ namespace
       return 1.0;
     }
     constexpr double kHalfDegree = 3.14159265358979323846 / 360.0;
-    double scale = std::tan(fov * kHalfDegree) / std::tan(kBaseFov * kHalfDegree);
+    const float drawn = ao2::render::fov::Drawn(fov);
+    double scale = std::tan(drawn * kHalfDegree) / std::tan(kBaseFov * kHalfDegree);
     if (fov < kBaseFov)
     {
       scale *= REXCVAR_GET(ao2_mouse_zoom_sensitivity);
@@ -271,8 +191,8 @@ namespace
       t.pawn = pawn;
       const uint32_t seat_of = LoadU32(base, pawn + kActorBase);
       size_t found = 0;
-      const uint32_t objects = LoadU32(base, kGObjObjects);
-      const uint32_t count = LoadU32(base, kGObjObjects + 4);
+      const uint32_t objects = LoadU32(base, ao2::ue3::kGObjObjects);
+      const uint32_t count = LoadU32(base, ao2::ue3::kGObjObjects + 4);
       g_turret_control_class = 0;
       for (uint32_t i = 0; objects && i < count && found < t.controls.size(); ++i)
       {

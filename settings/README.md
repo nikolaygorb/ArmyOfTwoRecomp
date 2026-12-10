@@ -135,6 +135,7 @@ documented in [`faq.md`](faq.md).
 | `async_shader_compilation` | bool | `true` | Compile shaders on a background thread instead of blocking the render thread - reduces hitches when new shaders are first seen. |
 | `native_2x_msaa` | bool | `false` | Native 2x MSAA on the emulated render targets. |
 | `anisotropic_override` | int | `5` | Forces anisotropic texture filtering to this level (e.g. `16`); `0` leaves the game's own setting alone. |
+| `occlusion_query` | string | `"async"` | How the game's visibility queries are answered (SDK setting, all modes in [`faq.md`](faq.md)). `async`: the GPU's real answer, read as "not ready" until it comes. The SDK default `fast` answers at once with a guess and rewrites it later: the weapon shop's board and weapon flickered or were not drawn. `strict` works too, but waits for the GPU. |
 | `window_width` / `window_height` | int | `1920` / `1080` | Host window size. |
 | `fullscreen` | bool | `true` | Host window fullscreen. |
 | `monitor` | int | `0` | Host monitor index for fullscreen. |
@@ -142,7 +143,17 @@ documented in [`faq.md`](faq.md).
 | `present_letterbox` | bool | `true` | Letterbox instead of stretch when window and guest aspect ratios differ. |
 | `d3d12_debug` | bool | `false` | D3D12 debug layer. Leave off - noticeably slower. || `unregistered_function_log` | string | `"unregistered_functions.txt"` | SDK runtime cvar: before the fatal "unregistered function" error, appends the guest address as a ready `0x... = {}` line for `[functions]` in [`default_functions.toml`](../default_functions.toml). |
 | `frame_stats_interval` | int | commented out (`0`) | Logs frame times and per-frame renderer statistics every N seconds; uncomment (`5`) to compare `native` against `xenos`. See [`faq.md`](faq.md#debugging). |
-| `ao2_fps_unlock` / `ao2_fps_unlock_mode` | bool / int | `true` / `1` | Ported "Unlock FPS" patch (mid-asm hooks, see [`patches.toml`](../patches.toml)); mode `0`=unlimited, `1`=60, `2`=30. Game speed is tied to FPS above ~90. |
+| `ao2_fps_unlock` | int | `120` | Frame-rate cap: `0` = the console's 30 FPS, otherwise the game is unlocked up to this many FPS (30-1000). Ported "Unlock FPS" patch (mid-asm hooks, see [`patches.toml`](../patches.toml)). |
+| `ao2_frame_time_fix` | bool | `true` | Simulation steps by the real frame time instead of the game's average made for 30 FPS: game speed no longer follows FPS. Not in network games. |
+| `ao2_limiter_sleep` / `ao2_limiter_spin_us` | bool / int | `true` / `600` | The unlocked limiter sleeps until the frame's time; the last microseconds are left to the game's loop. |
+| `ao2_render_idle_sleep` | bool | `true` | The rendering thread sleeps while it has no commands. |
+| `ao2_occlusion_no_wait` | bool | `true` | Occlusion results not ready yet count as visible instead of the rendering thread waiting for them; the GPU no longer runs out of work. Hot-reloadable. |
+| `ao2_fov` / `ao2_fov_aim` / `ao2_fov_scope` | double | `70` / `1` / `25` | Drawn field of view on foot; how much aiming narrows it; under `ao2_fov_scope` degrees (sniper scope) the game's view is kept. F6 opens a slider. |
+| `ao2_fov_crosshair_fix` | bool | `true` | With another FOV the picture is shifted so the hip-fire crosshair stays over the shots. |
+| `ao2_ui_blur_fix` | bool | `true` | Turns off a menu blur left on after its message box closed. |
+| `ao2_audio_listener_guard` | bool | `true` | Clears a dead audio listener volume before garbage collection (crash fix). |
+| `ao2_pad_poll_main_thread_only` | bool | `true` | Only the main thread sends pad input to the engine (movie-thread polls crashed). |
+| `ao2_skip_cutscenes` / `ao2_skip_unskippable` | bool | `true` / `true` | Enter, Space or Start skips cutscenes and movies (not online); also the ones the game does not let skip, but never its loading screens. |
 | `ao2_disable_msaa` | bool | `true` | Ported "Black Shading Fix". |
 | `ao2_anisotropic_16x` | bool | `false` | Ported "16x Anisotropic Filtering" (mid-asm hook, see [`patches.toml`](../patches.toml)). |
 | `ao2_gpu_wait_mode` | int | `1` | Render-thread wait for command-buffer space: `0`=busy spin (original), `1`=yield, `2`=sleep 200us. Hot-reloadable. |

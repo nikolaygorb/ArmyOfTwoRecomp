@@ -17,7 +17,7 @@ namespace game_patches
         switch (patch)
         {
         case PatchId::FpsUnlock:
-            return REXCVAR_GET(ao2_fps_unlock);
+            return REXCVAR_GET(ao2_fps_unlock) > 0;
         case PatchId::DisableMsaa:
             return REXCVAR_GET(ao2_disable_msaa);
         case PatchId::AnisotropicFiltering16x:

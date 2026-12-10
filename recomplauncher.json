@@ -1,0 +1,67 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Army of Two Recomp",
+  "repo": "nikolaygorb/ArmyOfTwoRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your own copy of Army of Two (Xbox 360): the disc image (.iso) or its extracted folder with default.xex.",
+      "help": "Title ID 4541084C, Media ID 7E3E9BEA. The game files are unpacked into the game's assets folder.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "4541084C"
+        ]
+      },
+      "extract": "xdvdfs",
+      "into": "assets",
+      "contains": [
+        "default.xex"
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "armyoftworecomp_launcher.exe",
+      "armyoftworecomp_launcher"
+    ],
+    "env": {
+      "REX_USER_DATA_ROOT": "{data}/user",
+      "REX_CACHE_ROOT": "{data}/cache"
+    }
+  },
+  "saves": [
+    "{data}/user"
+  ],
+  "folders": {
+    "logs": [
+      {
+        "path": "{install}/logs"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "logs",
+      "label": "Open Logs Folder",
+      "open": "logs",
+      "help": "If the game crashes, attach the newest .log from this folder to your GitHub issue."
+    }
+  ],
+  "looks": {
+    "allowed": false,
+    "reason": "The game has its own renderer, upscalers and frame generation; injected post-processing is not supported."
+  }
+}

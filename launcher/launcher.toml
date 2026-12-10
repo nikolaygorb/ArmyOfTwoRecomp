@@ -48,21 +48,12 @@ texture = { kind = "concrete", color = "#55574F", amount = 0.85, scale = 10 }
 [[row]]
 page = "Game"
 key = "ao2_fps_unlock"
-kind = "toggle"
-label = "Unlock frame rate"
-default = true
-restart = true
-help = "Port of the xenia-canary patch. The game's speed follows the frame rate and drifts above about 90 fps, so keep a cap."
-
-[[row]]
-page = "Game"
-key = "ao2_fps_unlock_mode"
 kind = "choice"
-label = "Frame rate cap"
-choices = [[1, "60"], [2, "30"], [0, "Unlimited"]]
-default = 1
-enable_if = { key = "ao2_fps_unlock", value = true }
-help = "The frame rate the unlocked game aims for. Unlimited can make the game run too fast."
+label = "Frame rate"
+choices = [[0, "30 (console)"], [60, "60"], [120, "120"], [144, "144"], [240, "240"]]
+default = 120
+restart = true
+help = "The game's frame-rate cap; 30 is the console's own. Game speed stays the same at any of them. Another number set in settings/hardware.toml (30-1000) shows up as a choice of its own."
 
 [[row]]
 page = "Game"
