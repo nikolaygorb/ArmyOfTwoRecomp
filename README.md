@@ -23,7 +23,7 @@ threading go through the ReXGlue runtime.
 Everything works smoothly - codegen runs clean, the build compiles, and the
 executable boots to real GPU rendering.
 
-> Modern TU-version with multiplayer and GPU-native render for Windows is [ArmyOfTwoRecompilation](https://github.com/OpenPortroid/ArmyOfTwoRecompilation). 
+> TU-version with multiplayer is [ArmyOfTwoRecompilation](https://github.com/OpenPortroid/ArmyOfTwoRecompilation). 
 > My project keep cross-OS native GPU renderer and won't be able to keep up with the development of the fork. If you need multiplayer, you're better off using [ArmyOfTwoRecompilation](https://github.com/OpenPortroid/ArmyOfTwoRecompilation) project instead.
 
 Project-side additions on top of the plain recompilation:
