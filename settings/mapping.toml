@@ -43,6 +43,7 @@ ao2_mouse_invert_x = false
 ao2_mouse_invert_y = false
 ao2_mouse_zoom_scaling = true
 ao2_mouse_zoom_sensitivity = 1.0
+ao2_menu_mouse = true
 
 # ─────────────────────────────────────────────────────────────
 # Keyboard bindings (default values)

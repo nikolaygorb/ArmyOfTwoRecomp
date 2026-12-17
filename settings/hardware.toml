@@ -27,12 +27,14 @@ present_fsr_quality_mode = "auto"
 present_fsr_max_upsampling_passes = 1
 present_cas_additional_sharpness = 0.2
 
-native_resolution_scale = 2
+native_resolution_scale = 2.00
 native_defer_full_resolve_loads = true
 native_temporal_upscaler = "off"
 native_scene_upscale = false
 native_fsr_sharpness = 0.5
 native_frame_generation = "off"
+native_specialize_texture_formats_geometry = true
+spirv_fast_zero_products = true
 
 clear_memory_page_state = true
 readback_memexport = true
@@ -50,6 +52,7 @@ render_target_path_d3d12 = "rtv"
 render_target_path_vulkan = "fbo"
 store_shaders = true
 present_letterbox = true
+display_aspect = "auto"
 
 window_width = 1920
 window_height = 1080

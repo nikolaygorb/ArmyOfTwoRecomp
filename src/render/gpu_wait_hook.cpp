@@ -13,39 +13,17 @@
 //
 // sub_82A428A8 overrides the weak recompiled symbol; __imp__sub_82A428A8 is the
 // untouched original.
-
-#include <chrono>
-#include <thread>
-
 #include <rex/cvar.h>
-#include <rex/hook.h>
+#include <rex/system/gpu_ring_wait.h>
 
 #include "armyoftworecomp_pch.h"
 
 REXCVAR_DEFINE_INT32(ao2_gpu_wait_mode, 1, "Gameplay",
                      "Pause between polls while the game waits for free command-buffer space: "
-                     "0 = busy spin (original), 1 = yield the core, 2 = sleep 200us")
-    .range(0, 2)
+                     "0 = busy spin (original), 1 = yield the core, 2 = sleep 200us, "
+                     "3 = 64 CPU pauses (stays on the core, sees the free space soonest)")
+    .range(0, 3)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
-REX_EXTERN(__imp__sub_82A428A8);
-
-REX_HOOK_RAW(sub_82A428A8)
-{
-  __imp__sub_82A428A8(ctx, base);
-  if (ctx.r3.u32 == 0)
-  {
-    return;
-  }
-  switch (REXCVAR_GET(ao2_gpu_wait_mode))
-  {
-  case 1:
-    std::this_thread::yield();
-    break;
-  case 2:
-    std::this_thread::sleep_for(std::chrono::microseconds(200));
-    break;
-  default:
-    break;
-  }
-}
+// The SDK's hook (rex/system/gpu_ring_wait.h): the original poll, then the pause.
+REX_GPU_RING_WAIT_HOOK(sub_82A428A8, REXCVAR_GET(ao2_gpu_wait_mode))

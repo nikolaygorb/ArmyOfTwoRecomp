@@ -34,6 +34,7 @@ set(ARMYOFTWORECOMP_SOURCES
     # Shared: game memory, guest calls, UE3 objects, the pad poll's ticks.
     src/common/guest_call.cpp
     src/common/pad_poll.cpp
+    src/common/pad_state.cpp
     src/common/ue3/engine.cpp
     src/common/ue3/reflect.cpp
     # Game speed and the frame limiter.
@@ -50,15 +51,27 @@ set(ARMYOFTWORECOMP_SOURCES
     # Menus and cutscenes.
     src/ui/cutscene_skip.cpp
     src/ui/menu_state.cpp
+    src/ui/menu_mouse/focus_walk.cpp
+    src/ui/menu_mouse/front_end_quads.cpp
+    src/ui/menu_mouse/menu_mouse.cpp
+    src/ui/menu_mouse/menu_widgets.cpp
     src/ui/ui_blur.cpp
+    src/mouse/menu_pointer.cpp
     src/mouse/mouse_look.cpp
     src/mouse/mouse_look_hook.cpp
     src/render/anisotropic_hook.cpp
+    # Ultrawide (display_aspect).
+    src/render/aspect/frame_aspect.cpp
+    src/render/aspect/frame_canvas.cpp
+    src/render/aspect/movie_hook.cpp
+    src/render/aspect/screen_effects.cpp
+    src/render/aspect/wide_tiles.cpp
     src/render/fov_dialog.cpp
     src/render/fov_hook.cpp
     src/render/gpu_wait_hook.cpp
     src/render/native_memory_hook.cpp
     src/render/occlusion_wait.cpp
+    src/render/player_view.cpp
 )
 
 if(WIN32)

@@ -49,6 +49,12 @@ namespace ao2::mouse
     // turn (zoom).
     std::optional<Turn> Consume(double extra_scale);
 
+    // The menus' cursor (menu_pointer.cpp), while a menu polls it: the pointer
+    // is free and mnk leaves the mouse alone. False when it can't be the menus'
+    // (no focus, an overlay has it). It lapses shortly after the last call.
+    bool RefreshMenuPointer();
+    void ReleaseMenuPointer();
+
     // rex::ui::WindowInputListener
     void OnMouseMove(rex::ui::MouseEvent &e) override;
 
@@ -56,6 +62,8 @@ namespace ao2::mouse
     void OnLostFocus(rex::ui::UISetupEvent &) override;
     void OnGotFocus(rex::ui::UISetupEvent &) override;
     void OnClosing(rex::ui::UIEvent &) override;
+    // An in-game quit destroys the window without closing it.
+    void OnDestroying(rex::ui::UIEvent &e) override { OnClosing(e); }
 
   private:
     MouseLook() = default;
@@ -77,6 +85,9 @@ namespace ao2::mouse
     UiTask BeginEngageLocked();
     Turn TakeTurnLocked(double extra_scale);
     bool OverlayWantsMouse() const;
+    // mnk maps the mouse to the stick and captures it only while neither the
+    // look nor a menu has it.
+    void SetMnkMouseLocked();
 
     // Call without mu_ held.
     void Post(UiTask task);
@@ -96,6 +107,7 @@ namespace ao2::mouse
     rex::ui::Window::CursorVisibility saved_cursor_ = rex::ui::Window::CursorVisibility::kVisible;
     Clock::time_point handoff_since_{};
     Clock::time_point last_consume_{};
+    Clock::time_point menu_pointer_until_{};
 
     double pending_dx_ = 0.0;
     double pending_dy_ = 0.0;

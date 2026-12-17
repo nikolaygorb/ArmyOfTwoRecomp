@@ -30,10 +30,15 @@ Project-side additions on top of the plain recompilation:
 
 - **Launcher** - `armyoftworecomp_launcher(.exe)` next to the game: pick the
   main settings and press Play.
-- **Frame rate unlock** - 30 (console), 60, 120, 144 or 240 FPS
+- **Framerate limit** - 30 (console), 60, 100, 120, 144 or 240 FPS
   (`ao2_fps_unlock`); the game speed stays the same at any of them.
+- **Ultrawide** - 21:9 up to 32:9 (`display_aspect`): more of the world at the
+  sides, HUD, menus and movies unstretched. `auto` follows the Resolution picked
+  in the launcher.
 - **Mouse look** - raw 1:1 mouse aiming on foot, with zoom-aware sensitivity;
   LMB fires, RMB aims (`ao2_mouse_*`).
+- **Mouse in menus** - point and click in the main menu, the front end and the
+  pause menu, right button = back, wheel = up / down (`ao2_menu_mouse`).
 - **Field of view** - F6 opens a slider (`ao2_fov`); the hip-fire crosshair
   stays over the shots.
 - **Cutscene and movie skip** - Enter, Space or Start (not in online games).
@@ -162,7 +167,7 @@ Useful extra flags/env vars while developing:
 | `--graphics_backend d3d11\|d3d12\|vulkan\|any` | Forces the graphics API `rexgpu-xenos` uses (cvar, shipped `"vulkan"`; `"any"` picks D3D12 first on Windows). `d3d11` is experimental, Windows only. `rexgpu-native` always draws with Vulkan and ignores other values. See [`settings/README.md`](settings/README.md) and [`settings/faq.md`](settings/faq.md). |
 | `--ao2_disable_msaa=true` | Ported xenia-canary `game-patches` "Black Shading Fix" (disables MSAA). Enabled by default in [`settings/hardware.toml`](settings/hardware.toml). |
 | `--ao2_anisotropic_16x=true` | Ported xenia-canary `game-patches` "16x Anisotropic Filtering". Off by default. |
-| `--ao2_gpu_wait_mode=0\|1\|2` | Render-thread wait for command-buffer space: `0`=busy spin (original), `1`=yield (default), `2`=sleep 200us. |
+| `--ao2_gpu_wait_mode=0\|1\|2\|3` | Render-thread wait for command-buffer space: `0`=busy spin (original), `1`=yield (default), `2`=sleep 200us, `3`=64 CPU pauses (stays on the core, sees the free space soonest; try it where the render thread limits the frame). |
 | `--max_local_users=1\|2\|3\|4` | Number of local (split-screen) players that can sign in. Shipped as `2` in [`settings/hardware.toml`](settings/hardware.toml). See [`settings/split-screen.md`](settings/split-screen.md). |
 | `--keyboard_own_player=true\|false` | Keyboard + mouse as player 1 on their own, gamepads start at player 2. Shipped commented out in [`settings/hardware.toml`](settings/hardware.toml), so the SDK default `false` applies. |
 

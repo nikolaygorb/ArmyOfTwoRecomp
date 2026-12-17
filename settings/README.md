@@ -139,11 +139,12 @@ documented in [`faq.md`](faq.md).
 | `window_width` / `window_height` | int | `1920` / `1080` | Host window size. |
 | `fullscreen` | bool | `true` | Host window fullscreen. |
 | `monitor` | int | `0` | Host monitor index for fullscreen. |
-| `resolution` | string | `"1920x1080"` | Guest ("TV") video mode reported to the game - affects the game's own UI scale/aspect logic, separate from the host window size above. |
+| `resolution` | string | `"1920x1080"` | Output size, also reported to the game as its video mode. In borderless fullscreen it is the shape `display_aspect = "auto"` draws for: pick an ultrawide size here (launcher: Display > Resolution) to get an ultrawide picture. |
+| `display_aspect` | string | `"auto"` | Ultrawide (SDK setting, launcher: Display > Aspect ratio). `"auto"`: the shape of `resolution` (the screen's or window's when it is empty), `"64:27"` (21:9), `"32:9"` or another ratio: that shape, `"original"`: 16:9. From 16:9 to 32:9. The cameras see more at the sides, also in in-game cutscenes; HUD, menus, movies and loading screens keep their 16:9 shape in the middle; scopes black out the sides. Name tags and markers show in the middle part only. Changes while the game runs. See [`src/render/aspect`](../src/render/aspect). |
 | `present_letterbox` | bool | `true` | Letterbox instead of stretch when window and guest aspect ratios differ. |
 | `d3d12_debug` | bool | `false` | D3D12 debug layer. Leave off - noticeably slower. || `unregistered_function_log` | string | `"unregistered_functions.txt"` | SDK runtime cvar: before the fatal "unregistered function" error, appends the guest address as a ready `0x... = {}` line for `[functions]` in [`default_functions.toml`](../default_functions.toml). |
 | `frame_stats_interval` | int | commented out (`0`) | Logs frame times and per-frame renderer statistics every N seconds; uncomment (`5`) to compare `native` against `xenos`. See [`faq.md`](faq.md#debugging). |
-| `ao2_fps_unlock` | int | `120` | Frame-rate cap: `0` = the console's 30 FPS, otherwise the game is unlocked up to this many FPS (30-1000). Ported "Unlock FPS" patch (mid-asm hooks, see [`patches.toml`](../patches.toml)). |
+| `ao2_fps_unlock` | int | `60` | Frame-rate cap (launcher: Display > Framerate limit): `0` = the console's 30 FPS, otherwise the game is unlocked up to this many FPS (30-1000). Ported "Unlock FPS" patch (mid-asm hooks, see [`patches.toml`](../patches.toml)). |
 | `ao2_frame_time_fix` | bool | `true` | Simulation steps by the real frame time instead of the game's average made for 30 FPS: game speed no longer follows FPS. Not in network games. |
 | `ao2_limiter_sleep` / `ao2_limiter_spin_us` | bool / int | `true` / `600` | The unlocked limiter sleeps until the frame's time; the last microseconds are left to the game's loop. |
 | `ao2_render_idle_sleep` | bool | `true` | The rendering thread sleeps while it has no commands. |
@@ -156,7 +157,7 @@ documented in [`faq.md`](faq.md).
 | `ao2_skip_cutscenes` / `ao2_skip_unskippable` | bool | `true` / `true` | Enter, Space or Start skips cutscenes and movies (not online); also the ones the game does not let skip, but never its loading screens. |
 | `ao2_disable_msaa` | bool | `true` | Ported "Black Shading Fix". |
 | `ao2_anisotropic_16x` | bool | `false` | Ported "16x Anisotropic Filtering" (mid-asm hook, see [`patches.toml`](../patches.toml)). |
-| `ao2_gpu_wait_mode` | int | `1` | Render-thread wait for command-buffer space: `0`=busy spin (original), `1`=yield, `2`=sleep 200us. Hot-reloadable. |
+| `ao2_gpu_wait_mode` | int | `1` | Render-thread wait for command-buffer space: `0`=busy spin (original), `1`=yield, `2`=sleep 200us, `3`=64 CPU pauses (stays on the core, sees the free space soonest). Hot-reloadable. |
 | `user_language` | int | `1` | Game language: `1` English, `2` Japanese, `3` German, `4` French, `5` Spanish, `6` Italian. SDK cvar; the game reads it through `ExGetXConfigSetting`, and [`src/language_hook.cpp`](../src/language_hook.cpp) forces anything not on the disc back to English. Restart after changing it. |
 | `max_local_users` | int | `2` | Local (split-screen) players that can sign in, 1-4. SDK cvar, see [`split-screen.md`](split-screen.md). |
 | `keyboard_own_player` | bool | commented out (`false`) | Keyboard + mouse as player 1 on their own, gamepads start at player 2 - uncomment for co-op with one gamepad. See [`split-screen.md`](split-screen.md). |
@@ -176,6 +177,7 @@ documented in [`faq.md`](faq.md).
 | `ao2_mouse_invert_x` / `_y` | bool | `false` | Invert mouse axes; `_y` is on top of the in-game Invert Y option. |
 | `ao2_mouse_zoom_scaling` | bool | `true` | Scale the turn with camera FOV (vs. 70°) so zoomed aim moves the picture the same amount per count. |
 | `ao2_mouse_zoom_sensitivity` | double | `1.0` | Extra factor while zoomed in. |
+| `ao2_menu_mouse` | bool | `true` | Mouse in the menus: pointing focuses an item, the left button selects it (left or right of an option's middle changes it), the right button goes back, the wheel moves up / down. Works on the screen's menus (pause) and on the 3D front end's (main menu, mission setup, options, weapons), whose menus are found where the camera sees their quad. [`src/ui/menu_mouse`](../src/ui/menu_mouse). |
 
 Gamepad button layout itself (DualShock 4, DualSense, Xbox, Switch Pro, ...)
 isn't a setting here - SDL auto-detects the controller and maps it to the

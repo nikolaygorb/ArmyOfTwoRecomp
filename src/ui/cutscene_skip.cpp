@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <rex/cvar.h>
-#include <rex/hook.h>
 #include <rex/logging.h>
 #include <rex/ui/ui_event.h>
 #include <rex/ui/window.h>
@@ -17,6 +16,7 @@
 #include "common/guest_call.h"
 #include "common/memory.h"
 #include "common/pad_poll.h"
+#include "common/pad_state.h"
 #include "common/ue3/engine.h"
 #include "common/ue3/reflect.h"
 
@@ -28,8 +28,6 @@ REXCVAR_DEFINE_BOOL(ao2_skip_unskippable, true, "Gameplay",
                     "The skip key also ends cutscenes and movies the game itself does not let skip "
                     "(startup logos, most in-engine cinematics; never the loading screens)")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
-
-REX_EXTERN(__imp__sub_82A3AD70);
 
 namespace
 {
@@ -56,10 +54,9 @@ namespace
   constexpr uint32_t kExecVtableScan = 16;
 
   constexpr uint32_t kXInputGetState = 0x82A3AD70; // (user, XINPUT_STATE*)
-  constexpr uint32_t kButtonsLow = 5;             // XINPUT_STATE: wButtons at +4
-  constexpr uint8_t kButtonStart = 0x10;
-  constexpr uint16_t kButtonA = 0x1000;
-  constexpr uint32_t kMaxUsers = 4;
+  using ao2::pad_state::kButtonA;
+  using ao2::pad_state::kMaxUsers;
+  using ao2::pad_state::kStart;
 
   std::atomic<int64_t> g_request{0}; // clock ticks of the last key press, 0 = none
   rex::ui::Window *g_window = nullptr;
@@ -231,9 +228,9 @@ namespace
     {
       return;
     }
-    const uint16_t buttons = uint16_t(base[state + 4] << 8 | base[state + 5]);
+    const uint16_t buttons = ao2::pad_state::Buttons(base, state);
     const uint16_t pressed = buttons & ~last_buttons.exchange(buttons);
-    if (pressed & (kButtonA | kButtonStart))
+    if (pressed & (kButtonA | kStart))
     {
       SkipMovie(ctx, base, false);
     }
@@ -263,7 +260,12 @@ namespace
 
   void OnPadState(PPCContext &ctx, uint8_t *base, uint32_t user, uint32_t state)
   {
-    const bool start = (base[state + kButtonsLow] & kButtonStart) != 0;
+    if (ctx.r3.u32 != 0 || !REXCVAR_GET(ao2_skip_cutscenes))
+    {
+      return;
+    }
+    const uint16_t buttons = ao2::pad_state::Buttons(base, state);
+    const bool start = (buttons & kStart) != 0;
     if (!start)
     {
       g_start_down[user] = false;
@@ -276,9 +278,11 @@ namespace
     }
     if (g_start_taken[user])
     {
-      base[state + kButtonsLow] &= uint8_t(~kButtonStart);
+      ao2::pad_state::SetButtons(ctx, base, state, uint16_t(buttons & ~kStart));
     }
   }
+
+  const ao2::pad_state::Registration kPadFilter{&OnPadState};
 } // namespace
 
 namespace ao2::ui::skip
@@ -293,15 +297,3 @@ namespace ao2::ui::skip
     window->AddInputListener(&g_listener, 0);
   }
 } // namespace ao2::ui::skip
-
-// XInputGetState(r3 = user, r4 = XINPUT_STATE*): every pad read of the game.
-REX_HOOK_RAW(sub_82A3AD70)
-{
-  const uint32_t user = ctx.r3.u32;
-  const uint32_t state = ctx.r4.u32;
-  __imp__sub_82A3AD70(ctx, base);
-  if (ctx.r3.u32 == 0 && user < kMaxUsers && state && REXCVAR_GET(ao2_skip_cutscenes))
-  {
-    OnPadState(ctx, base, user, state);
-  }
-}

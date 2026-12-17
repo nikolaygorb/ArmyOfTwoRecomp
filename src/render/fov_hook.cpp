@@ -9,6 +9,8 @@
 #include "common/memory.h"
 #include "common/ue3/engine.h"
 #include "common/ue3/reflect.h"
+#include "render/aspect/frame_aspect.h"
+#include "render/player_view.h"
 
 REXCVAR_DEFINE_DOUBLE(ao2_fov, 70.0, "Gameplay",
                       "Field of view on foot in degrees (the game's: 70); zoomed views are widened "
@@ -133,13 +135,17 @@ namespace ao2::render::fov
   float LastDrawnFov() { return g_drawn_fov.load(std::memory_order_relaxed); }
 } // namespace ao2::render::fov
 
-// ULocalPlayer::CalcSceneView (r3 = local player): the drawn view.
+// ULocalPlayer::CalcSceneView (r3 = local player) -> r3 = its FSceneView: the drawn view.
 REX_HOOK_RAW(sub_82784BD8)
 {
   const bool outer = t_in_scene_view;
   t_in_scene_view = true;
   __imp__sub_82784BD8(ctx, base);
   t_in_scene_view = outer;
+  if (ctx.r3.u32)
+  {
+    ao2::render::view::Note(base, ctx.r3.u32);
+  }
   t_shift = {};
 }
 
@@ -166,11 +172,16 @@ REX_HOOK_RAW(sub_823D6EC0)
 {
   const uint32_t matrix = ctx.r3.u32;
   __imp__sub_823D6EC0(ctx, base);
-  if (!t_in_scene_view || !t_shift.on)
+  if (!t_in_scene_view)
   {
     return;
   }
-  AddToMatrix(base, matrix + kMatrixShiftX, t_shift.x);
-  AddToMatrix(base, matrix + kMatrixShiftY, t_shift.y);
-  t_shift = {};
+  if (t_shift.on)
+  {
+    AddToMatrix(base, matrix + kMatrixShiftX, t_shift.x);
+    AddToMatrix(base, matrix + kMatrixShiftY, t_shift.y);
+    t_shift = {};
+  }
+  // After the shift: it is made for the 16:9 part the crosshair is drawn in.
+  ao2::render::aspect::NarrowToDesign(base, matrix);
 }

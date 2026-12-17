@@ -39,6 +39,8 @@ namespace ao2::mouse
     // locked with nothing consuming its motion.
     constexpr std::chrono::milliseconds kConsumerTimeout{300};
     constexpr std::chrono::milliseconds kWatchdogPeriod{100};
+    // A menu polls its cursor every frame; this long after the last poll it is gone.
+    constexpr std::chrono::milliseconds kMenuPointerTimeout{300};
 
     // After asking mnk to let go: never engage before the short one (a capture
     // update may already be queued on its side), and stop waiting for it to
@@ -103,6 +105,45 @@ namespace ao2::mouse
     return REXCVAR_GET(ao2_mouse_look);
   }
 
+  bool MouseLook::RefreshMenuPointer()
+  {
+    UiTask task;
+    {
+      std::lock_guard lock(mu_);
+      if (!window_ || !has_focus_ || OverlayWantsMouse())
+      {
+        if (menu_pointer_until_ != Clock::time_point{})
+        {
+          menu_pointer_until_ = {};
+          SetMnkMouseLocked();
+        }
+        return false;
+      }
+      menu_pointer_until_ = Clock::now() + kMenuPointerTimeout;
+      task = BeginReleaseLocked();
+      SetMnkMouseLocked();
+    }
+    Post(std::move(task));
+    return true;
+  }
+
+  void MouseLook::ReleaseMenuPointer()
+  {
+    std::lock_guard lock(mu_);
+    if (menu_pointer_until_ == Clock::time_point{})
+    {
+      return;
+    }
+    menu_pointer_until_ = {};
+    SetMnkMouseLocked();
+  }
+
+  void MouseLook::SetMnkMouseLocked()
+  {
+    rex::input::mnk::SetMouseLookActive(phase_ == Phase::kIdle &&
+                                        menu_pointer_until_ == Clock::time_point{});
+  }
+
   void MouseLook::OnMouseMove(rex::ui::MouseEvent &e)
   {
     std::lock_guard lock(mu_);
@@ -133,23 +174,19 @@ namespace ao2::mouse
 
   void MouseLook::OnClosing(rex::ui::UIEvent &)
   {
-    bool give_back = false;
     {
-      std::lock_guard lock(mu_);
       // The window is going away with its capture; nothing to undo on it, only
       // the mnk driver to hand the mouse back to.
-      give_back = phase_ != Phase::kIdle;
+      std::lock_guard lock(mu_);
       phase_ = Phase::kIdle;
+      menu_pointer_until_ = {};
       captured_ = false;
       window_ = nullptr;
       ui_ = nullptr;
       watchdog_stop_ = true;
+      SetMnkMouseLocked();
     }
     watchdog_cv_.notify_all();
-    if (give_back)
-    {
-      rex::input::mnk::SetMouseLookActive(true);
-    }
   }
 
   bool MouseLook::OverlayWantsMouse() const
@@ -225,14 +262,13 @@ namespace ao2::mouse
         window->ReleaseMouse();
         window->SetCursorVisibility(restore_to);
       }
-      {
-        std::lock_guard lock(mu_);
-        captured_ = false;
-        pending_dx_ = pending_dy_ = 0.0;
-        phase_ = Phase::kIdle;
-      }
-      // Only now: mnk re-captures on its next poll, after the pointer is free.
-      rex::input::mnk::SetMouseLookActive(true);
+      std::lock_guard lock(mu_);
+      captured_ = false;
+      pending_dx_ = pending_dy_ = 0.0;
+      phase_ = Phase::kIdle;
+      // Only now: mnk re-captures on its next poll, after the pointer is free
+      // (unless a menu has the cursor).
+      SetMnkMouseLocked();
     };
   }
 
@@ -253,12 +289,11 @@ namespace ao2::mouse
     }
     // No UI thread to run it on (shutting down): there is no window state left
     // worth undoing, just give the mouse back to mnk.
-    {
-      std::lock_guard lock(mu_);
-      phase_ = Phase::kIdle;
-      captured_ = false;
-    }
-    rex::input::mnk::SetMouseLookActive(true);
+    std::lock_guard lock(mu_);
+    phase_ = Phase::kIdle;
+    menu_pointer_until_ = {};
+    captured_ = false;
+    SetMnkMouseLocked();
   }
 
   void MouseLook::WatchdogLoop()
@@ -270,6 +305,11 @@ namespace ao2::mouse
       if (watchdog_stop_)
       {
         break;
+      }
+      if (menu_pointer_until_ != Clock::time_point{} && Clock::now() >= menu_pointer_until_)
+      {
+        menu_pointer_until_ = {};
+        SetMnkMouseLocked();
       }
       if (phase_ != Phase::kIdle && phase_ != Phase::kReleasing &&
           Clock::now() - last_consume_ > kConsumerTimeout)
@@ -291,8 +331,8 @@ namespace ao2::mouse
       const auto now = Clock::now();
       last_consume_ = now;
 
-      const bool want =
-          REXCVAR_GET(ao2_mouse_look) && window_ && has_focus_ && !OverlayWantsMouse();
+      const bool want = REXCVAR_GET(ao2_mouse_look) && window_ && has_focus_ &&
+                        menu_pointer_until_ == Clock::time_point{} && !OverlayWantsMouse();
       if (!want)
       {
         task = BeginReleaseLocked();

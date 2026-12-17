@@ -6,6 +6,10 @@
 name = "Army of Two"
 required_files = ["assets/default.xex"]
 
+[common]
+# Ultrawide: src/render/aspect.
+enable = ["display_aspect"]
+
 [theme]
 bg = "#13160F"
 bg2 = "#0B0C09"
@@ -41,19 +45,19 @@ outline = { color = "#23251F", width = 1 }
 shadow = { color = "#090A07", x = 2, y = 3 }
 texture = { kind = "concrete", color = "#55574F", amount = 0.85, scale = 10 }
 
+[[row]]
+page = "Display"
+key = "ao2_fps_unlock"
+kind = "choice"
+label = "Framerate limit"
+choices = [[0, "30 FPS"], [60, "60 FPS"], [100, "100 FPS"], [120, "120 FPS"], [144, "144 FPS"], [240, "240 FPS"]]
+default = 60
+restart = true
+help = "Maximum frame rate; 30 is the console's own. Game speed stays the same at any of them. Another number set in settings/hardware.toml (30-1000) shows up as a choice of its own."
+
 #------------------------------------------------------------------------------
 # Game
 #------------------------------------------------------------------------------
-
-[[row]]
-page = "Game"
-key = "ao2_fps_unlock"
-kind = "choice"
-label = "Frame rate"
-choices = [[0, "30 (console)"], [60, "60"], [120, "120"], [144, "144"], [240, "240"]]
-default = 120
-restart = true
-help = "The game's frame-rate cap; 30 is the console's own. Game speed stays the same at any of them. Another number set in settings/hardware.toml (30-1000) shows up as a choice of its own."
 
 [[row]]
 page = "Game"
@@ -131,6 +135,15 @@ help = "Moving the mouse right looks left."
 
 [[row]]
 page = "Controls"
+key = "ao2_menu_mouse"
+file = "mapping"
+kind = "toggle"
+label = "Mouse in menus"
+default = true
+help = "Point at a menu item to focus it, left-click to select, right-click to go back, the wheel moves up and down."
+
+[[row]]
+page = "Controls"
 key = "max_local_users"
 kind = "choice"
 label = "Players"
@@ -158,6 +171,6 @@ page = "Advanced"
 key = "ao2_gpu_wait_mode"
 kind = "choice"
 label = "GPU wait"
-choices = [[0, "Spin"], [1, "Yield"], [2, "Sleep"]]
+choices = [[0, "Spin"], [1, "Yield"], [2, "Sleep"], [3, "Pause"]]
 default = 1
-help = "How the game thread waits for the GPU. Spin is the original (a full CPU core), Yield gives the core away, Sleep naps 200 µs."
+help = "How the game thread waits for the GPU. Spin is the original (a full CPU core), Yield gives the core away, Sleep naps 200 µs, Pause spins gently and notices the GPU soonest."

@@ -16,6 +16,7 @@
 #include "debug_tools.h"
 #include "game_cvars.h"
 #include "game_patches.h"
+#include "mouse/menu_pointer.h"
 #include "mouse/mouse_look.h"
 #include "render/fov.h"
 #include "ui/cutscene_skip.h"
@@ -78,6 +79,7 @@ public:
 
   void OnShutdown() override
   {
+    ao2::mouse::DetachMenuPointer();
     ao2::render::fov::Shutdown();
 #ifdef REXGLUE_ENABLE_PERF_COUNTERS
     rex::perf::FlushCsv();
@@ -109,6 +111,7 @@ public:
     // one is open (F4, the console, F6), not only when ImGui asks for it.
     ao2::mouse::MouseLook::Get().Attach(window(), drawer,
                                         [this] { return HasInteractiveOverlay(); });
+    ao2::mouse::AttachMenuPointer(window());
     ao2::ui::skip::Attach(window());
   }
 
