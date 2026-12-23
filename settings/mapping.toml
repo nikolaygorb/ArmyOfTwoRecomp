@@ -49,6 +49,8 @@ ao2_menu_mouse = true
 # Keyboard bindings (default values)
 # ─────────────────────────────────────────────────────────────
 # Format: comma-separated list of keys, optional modifiers (Shift+, Ctrl+, Alt+)
+# Shift, Control and Alt are either side; LShift, RShift, LCtrl, RCtrl, LAlt, RAlt one side (not before a +)
+# Numpad: Numpad0 ... Numpad9, NumpadPeriod, NumpadPlus, NumpadMinus, NumpadStar, NumpadSlash
 
 # Controller buttons
 keybind_a = "Semicolon,Space"          # A button
