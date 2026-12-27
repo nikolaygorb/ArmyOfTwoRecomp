@@ -72,6 +72,7 @@ set(ARMYOFTWORECOMP_SOURCES
     src/render/native_memory_hook.cpp
     src/render/occlusion_wait.cpp
     src/render/player_view.cpp
+    src/render/shader_prepare_hooks.cpp
 )
 
 if(WIN32)
