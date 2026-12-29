@@ -1,0 +1,74 @@
+# Where Army of Two: The 40th Day keeps its button icons, for the SDK's button_icons setting
+# (docs/texture-replacement.md of the SDK, "Button icons"). key: the hash of the game's texture;
+# rect: x, y, width, height of an icon in it. No pictures here: the SDK draws them.
+
+sheet = [
+  # The font of the buttons in texts.
+  { key = "d54d7e08f633ea7f", size = [256, 256], format = 20, cells = [
+    { button = "a", rect = [201, 55, 24, 26] },
+    { button = "b", rect = [227, 55, 24, 26] },
+    { button = "x", rect = [196, 109, 24, 26] },
+    { button = "y", rect = [222, 109, 24, 26] },
+    { button = "back", rect = [45, 55, 28, 26] },
+    { button = "back", rect = [105, 55, 28, 26] },
+    { button = "start", rect = [75, 55, 28, 26] },
+    { button = "start", rect = [149, 55, 28, 26] },
+    { button = "left_trigger", rect = [33, 136, 22, 26] },
+    { button = "right_trigger", rect = [57, 136, 22, 26] },
+    { button = "left_shoulder", rect = [81, 136, 27, 26] },
+    { button = "right_shoulder", rect = [110, 136, 27, 26] },
+    { button = "left_trigger", rect = [204, 190, 22, 26] },
+    { button = "right_trigger", rect = [228, 190, 22, 26] },
+    { button = "left_shoulder", rect = [0, 217, 27, 26] },
+    { button = "right_shoulder", rect = [29, 217, 27, 26] },
+    { button = "rstick", rect = [0, 82, 18, 26] },
+    { button = "rstick_up", rect = [20, 82, 18, 26] },
+    { button = "rstick_right", rect = [63, 82, 23, 26] },
+    { button = "rstick_down", rect = [111, 82, 18, 26] },
+    { button = "rstick_left", rect = [154, 82, 24, 26] },
+    { button = "lstick", rect = [203, 82, 18, 26] },
+    { button = "lstick_up", rect = [223, 82, 18, 26] },
+    { button = "lstick_right", rect = [23, 109, 23, 26] },
+    { button = "lstick_down", rect = [71, 109, 18, 26] },
+    { button = "lstick_left", rect = [114, 109, 24, 26] },
+    { button = "rstick_press", rect = [80, 163, 29, 26] },
+    { button = "rstick", rect = [111, 163, 29, 26] },
+    { button = "lstick_press", rect = [142, 163, 29, 26] },
+    { button = "lstick", rect = [173, 163, 29, 26] },
+    { button = "dpad", rect = [204, 163, 24, 26] },
+    { button = "dpad_up", rect = [230, 163, 24, 26] },
+    { button = "dpad_right", rect = [26, 190, 24, 26] },
+    { button = "dpad_down", rect = [78, 190, 24, 26] },
+    { button = "dpad_left", rect = [130, 190, 24, 26] },
+  ] },  # Xbox360_18pt
+  # Single icons of the HUD and the menus.
+  { key = "9970c5c020d369ba", size = [128, 128], format = 20, cells = [{ button = "a", rect = [41, 40, 47, 51] }] },  # action_menu_button
+  { key = "9669fb88fe2d357b", size = [32, 32], format = 20, cells = [{ button = "a", rect = [1, 0, 31, 32] }] },  # b_A
+  { key = "e9181d00bf4863b8", size = [32, 32], format = 20, cells = [{ button = "b", rect = [1, 0, 31, 32] }] },  # b_B
+  { key = "ad2ea498d71c9526", size = [32, 32], format = 20, cells = [{ button = "left_shoulder", rect = [1, 0, 31, 32] }] },  # b_LB
+  { key = "e9be4521ad9c7a70", size = [32, 32], format = 20, cells = [{ button = "left_trigger", rect = [4, 4, 23, 26] }] },  # b_LT
+  { key = "aa14337b9040e548", size = [32, 32], format = 20, cells = [{ button = "right_shoulder", rect = [1, 0, 31, 32] }] },  # b_RB
+  { key = "5495b28c56148d65", size = [32, 32], format = 20, cells = [{ button = "right_trigger", rect = [4, 4, 23, 26] }] },  # b_RT
+  { key = "06fd49b2844040fc", size = [64, 64], format = 20, cells = [{ button = "a", rect = [6, 5, 56, 56] }] },  # button_x360_A
+  { key = "a9ddcb2bc294081f", size = [64, 64], format = 20, cells = [{ button = "b", rect = [4, 4, 56, 57] }] },  # button_x360_B
+  { key = "f88e0a7da259a3e5", size = [64, 64], format = 20, cells = [{ button = "x", rect = [4, 5, 56, 56] }] },  # button_x360_X
+  { key = "fbe5f3cbe9442bdc", size = [64, 64], format = 20, cells = [{ button = "y", rect = [4, 3, 56, 57] }] },  # button_x360_Y
+  { key = "7433a7abc85f4653", size = [64, 64], format = 20, cells = [{ button = "left_trigger", rect = [14, 8, 41, 50] }] },  # button_x360_lt
+  { key = "b0763b2f21c3085d", size = [64, 64], format = 20, cells = [{ button = "right_trigger", rect = [12, 8, 42, 50] }] },  # button_x360_rt
+  { key = "c634ccd244024006", size = [64, 64], format = 20, cells = [{ button = "a", rect = [3, 1, 60, 59] }] },  # coop_call_icon_backtoback_btn
+  { key = "522fa9bceb31f060", size = [32, 32], format = 18, background = "#000000", cells = [{ button = "b", rect = [3, 3, 26, 26] }] },  # coop_call_xb
+  { key = "8b356c2c56ab4b06", size = [128, 128], format = 20, cells = [{ button = "a", rect = [18, 9, 91, 93] }] },  # minigame_button_a_top
+  { key = "ca4305f1ebf95c95", size = [128, 128], format = 18, background = "#000000", cells = [{ button = "b", rect = [16, 8, 93, 94] }] },  # minigame_button_b_top
+  { key = "e09a4a112298f9c6", size = [128, 128], format = 18, background = "#000000", cells = [{ button = "x", rect = [18, 9, 91, 91] }] },  # minigame_button_x_top
+  { key = "5856cde972d1a1cf", size = [128, 128], format = 18, background = "#000000", cells = [{ button = "y", rect = [18, 9, 91, 90] }] },  # minigame_button_y_top
+  { key = "18c171a8a3caee26", size = [64, 64], format = 20, cells = [{ button = "a", rect = [7, 6, 51, 53] }] },  # mp_button_a_small
+  { key = "e5ddbe8034e19d6b", size = [64, 64], format = 20, cells = [{ button = "b", rect = [7, 7, 51, 53] }] },  # mp_button_b_small
+  { key = "ce9a7d5332e328d5", size = [64, 64], format = 20, cells = [{ button = "x", rect = [5, 5, 54, 55] }] },  # mp_button_x_small
+  { key = "fb9dfda860f7a9a8", size = [64, 64], format = 20, cells = [{ button = "y", rect = [8, 8, 49, 51] }] },  # mp_button_y_small
+  { key = "2b025c8be026517d", size = [128, 128], format = 20, cells = [{ button = "b", rect = [18, 13, 93, 94] }] },  # pausemenu_button
+  { key = "bbc4277330dba490", size = [128, 128], format = 20, cells = [{ button = "x", rect = [41, 40, 47, 51] }] },  # reload_button
+  { key = "221c23dc864a7b31", size = [64, 64], format = 20, cells = [{ button = "a", rect = [7, 8, 51, 50] }] },  # x360_A_button
+  { key = "ee3234eb66daa73e", size = [64, 64], format = 20, cells = [{ button = "b", rect = [7, 7, 50, 50] }] },  # x360_B_button
+  { key = "e08a5136c0144301", size = [64, 64], format = 20, cells = [{ button = "x", rect = [6, 8, 51, 50] }] },  # x360_X_button
+  { key = "7c658457e5c06827", size = [64, 64], format = 20, cells = [{ button = "y", rect = [7, 8, 51, 50] }] },  # x360_Y_button
+]

@@ -55,6 +55,7 @@ Project-side additions on top of the plain recompilation:
 - **Fixes** - hangs and crashes, the
   weapon shop showing its weapons, a menu blur that stayed on; CPU threads
   sleep instead of spinning while they wait.
+- **Xbox / PlayStation / Keyboard+Mouse hints**: the original key-press prompts have been replaced by an automatic detection mode.
 
 Where the settings live: [Configuration](#configuration).
 
